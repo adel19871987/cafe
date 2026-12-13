@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f2e2b">
+<title>نظام إدارة الكافيه</title>
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--ink:#17201e;--muted:#66736f;--brand:#0f766e;--brand2:#0f2e2b;--accent:#c98a2d;--danger:#b42318;--ok:#067647;--line:#e3ddd2;--radius:16px}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff;padding:18px 16px 14px;position:sticky;top:0;z-index:20}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.85;font-size:13px}
+nav{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:76px;z-index:19}
+nav button{white-space:nowrap;border:1px solid var(--line);background:#fff;padding:9px 14px;border-radius:999px;font-size:15px;cursor:pointer}
+nav button.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+main{max-width:1180px;margin:auto;padding:14px}
+section{display:none}section.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+.stat b{font-size:26px;display:block;margin-top:6px}.stat span{color:var(--muted);font-size:13px}
+h2{margin:8px 0 14px}h3{margin:0 0 10px}
+.pos{display:grid;grid-template-columns:1fr 360px;gap:14px;align-items:start}
+.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.product{border:1px solid var(--line);background:#fff;border-radius:14px;padding:16px 10px;cursor:pointer;text-align:center;font-size:16px}
+.product:active{transform:scale(.98)}.product b{display:block;margin-bottom:6px}.price{color:var(--brand);font-weight:700}
+.cart{position:sticky;top:140px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.qty button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:18px;cursor:pointer}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff;margin:4px 0 10px}
+label{font-size:13px;color:var(--muted)}
+.btn{background:var(--brand);color:#fff;border:0;padding:13px 16px;border-radius:12px;font-size:16px;cursor:pointer;width:100%;margin-top:8px}
+.btn.secondary{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--danger)}.btn.gold{background:var(--accent)}
+.btn.small{width:auto;padding:8px 12px;font-size:14px;margin:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
+th,td{padding:10px;border-bottom:1px solid var(--line);text-align:right;font-size:14px;vertical-align:top}
+th{background:#eef5f3}.muted{color:var(--muted);font-size:13px}.bad{color:var(--danger);font-weight:700}.good{color:var(--ok);font-weight:700}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#eef5f3;font-size:12px}
+.badge.red{background:#fef3f2;color:var(--danger)}.badge.green{background:#ecfdf3;color:var(--ok)}
+#toast{position:fixed;bottom:18px;right:18px;left:18px;max-width:520px;margin:auto;background:var(--brand2);color:#fff;padding:14px 16px;border-radius:14px;display:none;z-index:50;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+@media(max-width:820px){.pos{grid-template-columns:1fr}.cart{position:static}nav{top:74px}main{padding:10px}.grid{grid-template-columns:1fr 1fr}}
+@media print{header,nav,.no-print{display:none}section{display:none!important}#reports{display:block!important}}
+</style>
+</head>
+<body>
+<header><h1 id="cafeTitle">☕ نظام إدارة الكافيه</h1><p>كاشير • مخزون • موظفين • تقارير — البيانات محفوظة على هذا الجهاز</p></header>
+<nav id="tabs">
+<button data-tab="dashboard" class="active">📊 اللوحة</button>
+<button data-tab="pos">🧾 الكاشير</button>
+<button data-tab="invoices">🧾 الفواتير</button>
+<button data-tab="inventory">📦 المخزون</button>
+<button data-tab="staff">👥 الموظفين</button>
+<button data-tab="expenses">💸 المصاريف</button>
+<button data-tab="reports">📈 التقارير</button>
+<button data-tab="settings">⚙️ الإعدادات</button>
+</nav>
+<main>
+<section id="dashboard" class="active">
+<h2>لوحة اليوم</h2>
+<div class="grid" id="dashStats"></div>
+<div class="grid" style="margin-top:12px">
+<div class="card"><h3>درج الكاش</h3><div id="drawerBox"></div>
+<label>الكاش المعدود فعلياً في الدرج (د.ك)</label>
+<input id="countedCash" type="number" step="0.001" min="0" placeholder="مثال: 85.500">
+<button class="btn secondary" onclick="checkDrawer()">حساب الفرق</button><p id="drawerResult"></p></div>
+<div class="card"><h3>تنبيهات</h3><div id="alerts"></div></div>
+<div class="card"><h3>آخر فتحات الدرج</h3><div id="drawerLog"></div></div>
+</div>
+</section>
+
+<section id="pos">
+<h2>الكاشير</h2>
+<div class="pos">
+<div><div class="products" id="productGrid"></div></div>
+<aside class="card cart"><h3>الطلب الحالي</h3><div id="cartItems"><p class="muted">اختر منتجاً للبدء</p></div>
+<div class="row"><b>الإجمالي</b><b id="cartTotal">0.000 د.ك</b></div>
+<label>الموظف (الكاشير)</label><select id="saleStaff"></select>
+<label>المبلغ المستلم كاش (د.ك)</label><input id="cashReceived" type="number" step="0.001" min="0" placeholder="مثال: 5">
+<div class="row"><span>الباقي للزبون</span><b id="changeOut">0.000 د.ك</b></div>
+<button class="btn gold" onclick="pay('cash')">💵 دفع كاش وفتح الدرج</button>
+<button class="btn" onclick="pay('knet')">💳 دفع كي نت / بطاقة</button>
+<button class="btn secondary" onclick="clearCart()">إفراغ الطلب</button>
+<button class="btn secondary" onclick="openDrawer('فتح يدوي')">فتح الدرج يدوياً (يسجل)</button>
+</aside></div>
+</section>
+
+<section id="invoices"><h2>الفواتير</h2><div class="card" style="overflow-x:auto"><table>
+<thead><tr><th>رقم</th><th>الوقت</th><th>المنتجات</th><th>الإجمالي</th><th>الدفع</th><th>الموظف</th><th>الحالة</th><th></th></tr></thead>
+<tbody id="invoiceRows"></tbody></table></div></section>
+
+<section id="inventory"><h2>المخزون</h2>
+<div class="card"><h3>إضافة / تعديل صنف</h3><div class="two">
+<div><label>اسم الصنف</label><input id="invName" placeholder="بن، حليب، أكواب..."></div>
+<div><label>الوحدة</label><input id="invUnit" placeholder="غرام / مل / قطعة"></div>
+<div><label>الكمية الحالية</label><input id="invStock" type="number" step="any"></div>
+<div><label>حد التنبيه</label><input id="invMin" type="number" step="any"></div></div>
+<button class="btn" onclick="saveInventory()">حفظ الصنف</button></div>
+<div class="card" style="margin-top:12px;overflow-x:auto"><table>
+<thead><tr><th>الصنف</th><th>المخزون</th><th>حد التنبيه</th><th>الحالة</th><th>إضافة كمية</th><th></th></tr></thead>
+<tbody id="invRows"></tbody></table></div></section>
+
+<section id="staff"><h2>الموظفين والورديات</h2>
+<div class="card"><h3>إضافة موظف</h3><div class="two">
+<div><label>الاسم</label><input id="staffName"></div>
+<div><label>الوظيفة</label><input id="staffRole" placeholder="كاشير / باريستا"></div></div>
+<button class="btn" onclick="addStaff()">إضافة موظف</button></div>
+<div class="card" style="margin-top:12px;overflow-x:auto"><table>
+<thead><tr><th>الموظف</th><th>الوظيفة</th><th>الحالة</th><th>دخول / خروج</th><th></th></tr></thead>
+<tbody id="staffRows"></tbody></table></div>
+<div class="card" style="margin-top:12px"><h3>سجل الورديات</h3><div id="shiftLog"></div></div></section>
+
+<section id="expenses"><h2>المصاريف والموردين</h2>
+<div class="card"><h3>إضافة مصروف</h3><div class="two">
+<div><label>الوصف / المورد</label><input id="expName" placeholder="بن — مورد ..."></div>
+<div><label>المبلغ د.ك</label><input id="expAmount" type="number" step="0.001" min="0"></div>
+<div><label>طريقة الدفع</label><select id="expMethod"><option value="cash">كاش من الدرج</option><option value="bank">بنك / كي نت</option></select></div>
+<div><label>ملاحظة</label><input id="expNote"></div></div>
+<button class="btn" onclick="addExpense()">حفظ المصروف</button></div>
+<div class="card" style="margin-top:12px;overflow-x:auto"><table>
+<thead><tr><th>الوقت</th><th>الوصف</th><th>المبلغ</th><th>الدفع</th><th>ملاحظة</th><th></th></tr></thead>
+<tbody id="expRows"></tbody></table></div></section>
+
+<section id="reports"><h2>التقارير</h2><div id="reportBox"></div>
+<button class="btn secondary no-print" onclick="exportCSV()">تصدير المبيعات CSV (Excel)</button>
+<button class="btn secondary no-print" onclick="window.print()">طباعة التقرير</button></section>
+
+<section id="settings"><h2>الإعدادات</h2>
+<div class="card"><h3>بيانات الكافيه</h3>
+<label>اسم الكافيه</label><input id="setCafeName">
+<label>مبلغ بداية الدرج (الفكة) د.ك</label><input id="setFloat" type="number" step="0.001" min="0">
+<label>رقم المدير PIN للإلغاء (الافتراضي 1234)</label><input id="setPin" inputmode="numeric" maxlength="8">
+<button class="btn" onclick="saveSettings()">حفظ الإعدادات</button></div>
+
+<div class="card" style="margin-top:12px"><h3>إضافة / تعديل منتج</h3>
+<input type="hidden" id="prodId">
+<div class="two"><div><label>اسم المنتج</label><input id="prodName"></div>
+<div><label>السعر د.ك</label><input id="prodPrice" type="number" step="0.001" min="0"></div></div>
+<label>الوصفة لخصم المخزون (اختياري): اختر صنفاً وكمية لكل قطعة</label>
+<div class="two"><select id="prodRecipeItem"></select>
+<input id="prodRecipeQty" type="number" step="any" min="0" placeholder="الكمية لكل قطعة"></div>
+<button class="btn" onclick="saveProduct()">حفظ المنتج</button>
+<div id="productAdmin" style="margin-top:12px"></div></div>
+
+<div class="card" style="margin-top:12px"><h3>حفظ البيانات والنسخ الاحتياطي</h3>
+<p class="muted">البيانات تنحفظ تلقائياً في متصفح هذا الجهاز (localStorage). صدّر نسخة JSON بانتظام واحفظها بمكان آمن، لأن مسح بيانات المتصفح يمسح النظام.</p>
+<button class="btn secondary" onclick="exportJSON()">تصدير نسخة احتياطية JSON</button>
+<label>استيراد نسخة احتياطية JSON</label><input type="file" id="importFile" accept=".json,application/json">
+<button class="btn secondary" onclick="importJSON()">استيراد النسخة</button>
+<button class="btn danger" onclick="resetAll()">تصفير كل البيانات</button></div>
+</section>
+</main>
+<div id="toast"></div>
+<script>
+"use strict";
+const KEY="cafe_ai_system_v1";
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const money=n=>(Math.round((+n||0)*1000)/1000).toFixed(3)+" د.ك";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const todayKey=d=>{const x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+const fmtTime=d=>new Date(d).toLocaleString("ar-KW",{dateStyle:"short",timeStyle:"short"});
+function defaultData(){return{
+ settings:{cafeName:"كافيه عادل",pin:"1234",float:20},
+ products:[
+  {id:"p1",name:"إسبريسو",price:1,recipe:{i1:18}},
+  {id:"p2",name:"أمريكانو",price:1.25,recipe:{i1:18,i4:1}},
+  {id:"p3",name:"لاتيه",price:1.75,recipe:{i1:18,i2:180,i4:1}},
+  {id:"p4",name:"كابتشينو",price:1.75,recipe:{i1:18,i2:150,i4:1}},
+  {id:"p5",name:"سبانيش لاتيه",price:2,recipe:{i1:18,i2:170,i4:1}},
+  {id:"p6",name:"آيس لاتيه",price:1.75,recipe:{i1:18,i2:160,i4:1}},
+  {id:"p7",name:"شاي",price:0.75,recipe:{i4:1}},
+  {id:"p8",name:"كرواسون",price:1.25,recipe:{i3:1}}],
+ inventory:[
+  {id:"i1",name:"بن قهوة",unit:"غرام",stock:2000,min:500},
+  {id:"i2",name:"حليب",unit:"مل",stock:10000,min:2000},
+  {id:"i3",name:"كرواسون",unit:"قطعة",stock:24,min:6},
+  {id:"i4",name:"أكواب",unit:"قطعة",stock:200,min:50}],
+ staff:[{id:"s1",name:"موظف 1",role:"كاشير"}],
+ invoices:[],drawerLog:[],shifts:[],expenses:[],seq:1000};}
+let DB;
+try{DB=JSON.parse(localStorage.getItem(KEY))||defaultData()}catch(e){DB=defaultData()}
+if(!DB.settings||!Array.isArray(DB.products))DB=defaultData();
+let cart={};
+function save(){localStorage.setItem(KEY,JSON.stringify(DB))}
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.style.display="block";setTimeout(()=>t.style.display="none",3200)}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("active",x===b));
+ document.querySelectorAll("main section").forEach(s=>s.classList.toggle("active",s.id===b.dataset.tab));
+ render();window.scrollTo({top:0,behavior:"smooth"});});
+function activeInvoices(){return DB.invoices.filter(i=>!i.cancelled)}
+function todayInvoices(){const t=todayKey(Date.now());return activeInvoices().filter(i=>todayKey(i.time)===t)}
+function cartTotal(){return Object.entries(cart).reduce((sum,[id,q])=>{const p=DB.products.find(x=>x.id===id);return sum+(p?p.price*q:0)},0)}
+function render(){
+ document.getElementById("cafeTitle").textContent="☕ "+DB.settings.cafeName;
+ renderDashboard();renderPOS();renderInvoices();renderInventory();renderStaff();renderExpenses();renderReports();renderSettings();}
+function renderDashboard(){
+ const inv=todayInvoices(),total=inv.reduce((s,i)=>s+i.total,0),
+ cash=inv.filter(i=>i.method==="cash").reduce((s,i)=>s+i.total,0),
+ knet=inv.filter(i=>i.method==="knet").reduce((s,i)=>s+i.total,0),
+ cancelled=DB.invoices.filter(i=>i.cancelled&&todayKey(i.time)===todayKey(Date.now())),
+ expToday=DB.expenses.filter(e=>todayKey(e.time)===todayKey(Date.now())).reduce((s,e)=>s+e.amount,0);
+ document.getElementById("dashStats").innerHTML=[
+  ["مبيعات اليوم",money(total)],["عدد الفواتير",inv.length],["كاش",money(cash)],
+  ["كي نت / بطاقة",money(knet)],["إلغاءات اليوم",cancelled.length+" ("+money(cancelled.reduce((s,i)=>s+i.total,0))+")"],
+  ["مصاريف اليوم",money(expToday)]].map(x=>`<div class="card stat"><span>${x[0]}</span><b>${x[1]}</b></div>`).join("");
+ const expected=expectedDrawer();
+ document.getElementById("drawerBox").innerHTML=
+  `<div class="row"><span>بداية الدرج (فكة)</span><b>${money(DB.settings.float)}</b></div>
+   <div class="row"><span>+ مبيعات كاش اليوم</span><b>${money(cash)}</b></div>
+   <div class="row"><span>- مصاريف كاش اليوم</span><b>${money(cashExpensesToday())}</b></div>
+   <div class="row"><span>المفروض في الدرج</span><b>${money(expected)}</b></div>`;
+ const low=DB.inventory.filter(i=>i.stock<=i.min);
+ document.getElementById("alerts").innerHTML=
+  (low.length?low.map(i=>`<p class="bad">⚠️ ${esc(i.name)}: باقي ${i.stock} ${esc(i.unit)}</p>`).join(""):'<p class="good">✅ المخزون تمام</p>')+
+  (cancelled.length?`<p class="bad">⚠️ إلغاءات اليوم: ${cancelled.length} — راجع الفواتير والكاميرا</p>`:"");
+ document.getElementById("drawerLog").innerHTML=DB.drawerLog.slice(-8).reverse().map(d=>
+  `<div class="row"><span>${esc(d.reason)}</span><span class="muted">${fmtTime(d.time)}</span></div>`).join("")||'<p class="muted">لا يوجد بعد</p>';}
+function cashExpensesToday(){return DB.expenses.filter(e=>e.method==="cash"&&todayKey(e.time)===todayKey(Date.now())).reduce((s,e)=>s+e.amount,0)}
+function expectedDrawer(){return (+DB.settings.float||0)+todayInvoices().filter(i=>i.method==="cash").reduce((s,i)=>s+i.total,0)-cashExpensesToday()}
+function checkDrawer(){const counted=parseFloat(document.getElementById("countedCash").value);
+ if(isNaN(counted)){toast("أدخل الكاش المعدود");return}
+ const diff=Math.round((counted-expectedDrawer())*1000)/1000,el=document.getElementById("drawerResult");
+ el.innerHTML=diff===0?'<span class="good">✅ الدرج مضبوط، الفرق صفر</span>':
+  `<span class="bad">⚠️ الفرق ${money(diff)} ${diff<0?"(نقص)":"(زيادة)"} — راجع الإلغاءات وفتحات الدرج والكاميرا</span>`;}
+function renderPOS(){
+ document.getElementById("productGrid").innerHTML=DB.products.map(p=>
+  `<button class="product" onclick="addToCart('${p.id}')"><b>${esc(p.name)}</b><span class="price">${money(p.price)}</span></button>`).join("");
+ document.getElementById("saleStaff").innerHTML=DB.staff.map(s=>`<option value="${esc(s.name)}">${esc(s.name)}</option>`).join("")||'<option value="">بدون موظف</option>';
+ const items=Object.entries(cart);
+ document.getElementById("cartItems").innerHTML=items.length?items.map(([id,q])=>{
+  const p=DB.products.find(x=>x.id===id);if(!p)return"";
+  return `<div class="row"><span>${esc(p.name)}<br><span class="muted">${money(p.price)}</span></span>
+  <span class="qty"><button onclick="changeQty('${id}',1)">+</button> ${q} <button onclick="changeQty('${id}',-1)">−</button></span>
+  <b>${money(p.price*q)}</b></div>`}).join(""):'<p class="muted">اختر منتجاً للبدء</p>';
+ document.getElementById("cartTotal").textContent=money(cartTotal());updateChange();}
+function addToCart(id){cart[id]=(cart[id]||0)+1;renderPOS()}
+function changeQty(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];renderPOS()}
+function clearCart(){cart={};document.getElementById("cashReceived").value="";renderPOS()}
+document.addEventListener("input",e=>{if(e.target.id==="cashReceived")updateChange()});
+function updateChange(){const rec=parseFloat(document.getElementById("cashReceived").value)||0;
+ document.getElementById("changeOut").textContent=money(Math.max(0,rec-cartTotal()));}
+function openDrawer(reason){DB.drawerLog.push({id:uid(),time:Date.now(),reason});save();toast("🔓 تم تسجيل فتح الدرج: "+reason);renderDashboard()}
+function pay(method){
+ const total=Math.round(cartTotal()*1000)/1000;
+ if(total<=0){toast("الطلب فاضي — اختر منتجاً");return}
+ let received=null,change=0;
+ if(method==="cash"){received=parseFloat(document.getElementById("cashReceived").value);
+  if(isNaN(received)||received<total){toast("أدخل مبلغاً مستلماً يكفي الإجمالي "+money(total));return}
+  change=Math.round((received-total)*1000)/1000;}
+ const items=Object.entries(cart).map(([id,q])=>{const p=DB.products.find(x=>x.id===id);
+  return{id,name:p.name,price:p.price,qty:q,recipe:p.recipe||{}}});
+ items.forEach(it=>Object.entries(it.recipe).forEach(([invId,qty])=>{
+  const inv=DB.inventory.find(x=>x.id===invId);if(inv)inv.stock=Math.round((inv.stock-qty*it.qty)*1000)/1000;}));
+ const invoice={id:++DB.seq,time:Date.now(),items:items.map(({recipe,...rest})=>rest),total,method,
+  received,change,staff:document.getElementById("saleStaff").value,cancelled:false};
+ DB.invoices.push(invoice);
+ if(method==="cash")DB.drawerLog.push({id:uid(),time:Date.now(),reason:"بيع كاش فاتورة #"+invoice.id});
+ save();cart={};document.getElementById("cashReceived").value="";
+ toast(method==="cash"?`✅ فاتورة #${invoice.id} — الباقي ${money(change)}`:`✅ فاتورة #${invoice.id} كي نت ${money(total)}`);
+ render();}
+function renderInvoices(){
+ document.getElementById("invoiceRows").innerHTML=DB.invoices.slice().reverse().map(i=>`<tr>
+ <td>#${i.id}</td><td>${fmtTime(i.time)}</td>
+ <td>${i.items.map(x=>esc(x.name)+" ×"+x.qty).join("، ")}</td><td>${money(i.total)}</td>
+ <td>${i.method==="cash"?"كاش":"كي نت"}${i.method==="cash"&&i.received!=null?`<br><span class="muted">استلم ${money(i.received)}، باقي ${money(i.change)}</span>`:""}</td>
+ <td>${esc(i.staff||"")}</td>
+ <td>${i.cancelled?'<span class="badge red">ملغية</span>':'<span class="badge green">مدفوعة</span>'}</td>
+ <td>${i.cancelled?"":`<button class="btn small danger" onclick="cancelInvoice(${i.id})">إلغاء</button>`}</td></tr>`).join("")
+ ||'<tr><td colspan="8" class="muted">لا توجد فواتير بعد</td></tr>';}
+function cancelInvoice(id){
+ const pin=prompt("إلغاء فاتورة يحتاج رقم المدير PIN:");
+ if(pin===null)return;
+ if(pin!==String(DB.settings.pin)){toast("❌ PIN غلط — لم يتم الإلغاء");return}
+ const inv=DB.invoices.find(i=>i.id===id);if(!inv||inv.cancelled)return;
+ inv.cancelled=true;inv.cancelledAt=Date.now();
+ inv.items.forEach(it=>{const p=DB.products.find(x=>x.id===it.id);
+  if(p&&p.recipe)Object.entries(p.recipe).forEach(([invId,qty])=>{
+   const stock=DB.inventory.find(x=>x.id===invId);if(stock)stock.stock=Math.round((stock.stock+qty*it.qty)*1000)/1000;});});
+ save();toast("تم إلغاء الفاتورة #"+id+" وإرجاع المخزون");render();}
+function renderInventory(){
+ document.getElementById("invRows").innerHTML=DB.inventory.map(i=>`<tr>
+ <td>${esc(i.name)}</td><td>${i.stock} ${esc(i.unit)}</td><td>${i.min} ${esc(i.unit)}</td>
+ <td>${i.stock<=i.min?'<span class="badge red">منخفض ⚠️</span>':'<span class="badge green">تمام</span>'}</td>
+ <td><input id="add-${i.id}" type="number" step="any" style="width:90px;display:inline-block" placeholder="كمية">
+ <button class="btn small" onclick="addStock('${i.id}')">إضافة</button></td>
+ <td><button class="btn small secondary" onclick="editInventory('${i.id}')">تعديل</button>
+ <button class="btn small danger" onclick="deleteInventory('${i.id}')">حذف</button></td></tr>`).join("");}
+let editingInv=null;
+function saveInventory(){
+ const name=document.getElementById("invName").value.trim();if(!name){toast("أدخل اسم الصنف");return}
+ const data={name,unit:document.getElementById("invUnit").value.trim()||"قطعة",
+  stock:parseFloat(document.getElementById("invStock").value)||0,
+  min:parseFloat(document.getElementById("invMin").value)||0};
+ if(editingInv){Object.assign(DB.inventory.find(i=>i.id===editingInv),data);editingInv=null}
+ else DB.inventory.push({id:uid(),...data});
+ save();["invName","invUnit","invStock","invMin"].forEach(id=>document.getElementById(id).value="");
+ toast("✅ تم حفظ الصنف");render();}
+function editInventory(id){const i=DB.inventory.find(x=>x.id===id);editingInv=id;
+ invName.value=i.name;invUnit.value=i.unit;invStock.value=i.stock;invMin.value=i.min;window.scrollTo({top:0,behavior:"smooth"})}
+function deleteInventory(id){if(!confirm("حذف هذا الصنف من المخزون؟"))return;
+ DB.inventory=DB.inventory.filter(i=>i.id!==id);save();render()}
+function addStock(id){const q=parseFloat(document.getElementById("add-"+id).value);
+ if(isNaN(q)||q===0){toast("أدخل كمية");return}
+ const i=DB.inventory.find(x=>x.id===id);i.stock=Math.round((i.stock+q)*1000)/1000;save();toast("✅ تم تحديث مخزون "+i.name);render()}
+function openShift(staffId){return DB.shifts.find(s=>s.staffId===staffId&&!s.out)}
+function renderStaff(){
+ document.getElementById("staffRows").innerHTML=DB.staff.map(s=>{const sh=openShift(s.id);return `<tr>
+ <td>${esc(s.name)}</td><td>${esc(s.role||"")}</td>
+ <td>${sh?'<span class="badge green">بالدوام منذ '+fmtTime(sh.in)+'</span>':'<span class="badge">خارج الدوام</span>'}</td>
+ <td><button class="btn small" onclick="toggleShift('${s.id}')">${sh?"تسجيل خروج":"تسجيل دخول"}</button></td>
+ <td><button class="btn small danger" onclick="deleteStaff('${s.id}')">حذف</button></td></tr>`}).join("")
+ ||'<tr><td colspan="5" class="muted">أضف أول موظف</td></tr>';
+ document.getElementById("shiftLog").innerHTML=DB.shifts.slice(-12).reverse().map(s=>{
+  const hours=s.out?((s.out-s.in)/3600000).toFixed(2)+" ساعة":"لسه بالدوام";
+  return `<div class="row"><span>${esc(s.name)}</span><span class="muted">${fmtTime(s.in)} ← ${s.out?fmtTime(s.out):"—"} (${hours})</span></div>`}).join("")
+  ||'<p class="muted">لا توجد ورديات بعد</p>';}
+function addStaff(){const name=document.getElementById("staffName").value.trim();
+ if(!name){toast("أدخل اسم الموظف");return}
+ DB.staff.push({id:uid(),name,role:document.getElementById("staffRole").value.trim()});
+ save();staffName.value="";staffRole.value="";toast("✅ تمت إضافة "+name);render()}
+function deleteStaff(id){if(!confirm("حذف الموظف؟ سجل وردياته يبقى محفوظاً"))return;
+ DB.staff=DB.staff.filter(s=>s.id!==id);save();render()}
+function toggleShift(id){const s=DB.staff.find(x=>x.id===id),sh=openShift(id);
+ if(sh){sh.out=Date.now();toast("👋 خروج "+s.name)}else{DB.shifts.push({id:uid(),staffId:id,name:s.name,in:Date.now(),out:null});toast("✅ دخول "+s.name)}
+ save();render()}
+function renderExpenses(){
+ document.getElementById("expRows").innerHTML=DB.expenses.slice().reverse().map(e=>`<tr>
+ <td>${fmtTime(e.time)}</td><td>${esc(e.name)}</td><td>${money(e.amount)}</td>
+ <td>${e.method==="cash"?"كاش":"بنك"}</td><td>${esc(e.note||"")}</td>
+ <td><button class="btn small danger" onclick="deleteExpense('${e.id}')">حذف</button></td></tr>`).join("")
+ ||'<tr><td colspan="6" class="muted">لا توجد مصاريف بعد</td></tr>';}
+function addExpense(){const name=document.getElementById("expName").value.trim(),
+ amount=parseFloat(document.getElementById("expAmount").value);
+ if(!name||isNaN(amount)||amount<=0){toast("أدخل الوصف والمبلغ");return}
+ DB.expenses.push({id:uid(),time:Date.now(),name,amount,
+  method:document.getElementById("expMethod").value,note:document.getElementById("expNote").value.trim()});
+ save();expName.value="";expAmount.value="";expNote.value="";toast("✅ تم حفظ المصروف");render()}
+function deleteExpense(id){if(!confirm("حذف المصروف؟"))return;
+ DB.expenses=DB.expenses.filter(e=>e.id!==id);save();render()}
+function renderReports(){
+ const inv=activeInvoices(),total=inv.reduce((s,i)=>s+i.total,0),
+ cash=inv.filter(i=>i.method==="cash").reduce((s,i)=>s+i.total,0),
+ expenses=DB.expenses.reduce((s,e)=>s+e.amount,0);
+ const byProduct={},byDay={};
+ inv.forEach(i=>{byDay[todayKey(i.time)]=(byDay[todayKey(i.time)]||0)+i.total;
+  i.items.forEach(x=>{byProduct[x.name]=byProduct[x.name]||{qty:0,total:0};
+   byProduct[x.name].qty+=x.qty;byProduct[x.name].total+=x.price*x.qty;});});
+ const top=Object.entries(byProduct).sort((a,b)=>b[1].total-a[1].total);
+ document.getElementById("reportBox").innerHTML=`
+ <div class="grid">
+ <div class="card stat"><span>إجمالي المبيعات</span><b>${money(total)}</b></div>
+ <div class="card stat"><span>كاش</span><b>${money(cash)}</b></div>
+ <div class="card stat"><span>كي نت / بطاقة</span><b>${money(total-cash)}</b></div>
+ <div class="card stat"><span>إجمالي المصاريف</span><b>${money(expenses)}</b></div>
+ <div class="card stat"><span>صافي تقريبي</span><b>${money(total-expenses)}</b></div>
+ <div class="card stat"><span>فواتير ملغية</span><b>${DB.invoices.filter(i=>i.cancelled).length}</b></div></div>
+ <div class="card" style="margin-top:12px"><h3>أفضل المنتجات</h3>
+ ${top.map(([n,v])=>`<div class="row"><span>${esc(n)} ×${v.qty}</span><b>${money(v.total)}</b></div>`).join("")||'<p class="muted">لا مبيعات بعد</p>'}</div>
+ <div class="card" style="margin-top:12px"><h3>المبيعات باليوم</h3>
+ ${Object.entries(byDay).sort().reverse().map(([d,v])=>`<div class="row"><span>${d}</span><b>${money(v)}</b></div>`).join("")||'<p class="muted">لا مبيعات بعد</p>'}</div>`;}
+function download(name,content,type){const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function exportCSV(){
+ const rows=[["invoice","date","items","total_kd","method","received_kd","change_kd","staff","cancelled"]];
+ DB.invoices.forEach(i=>rows.push([i.id,new Date(i.time).toISOString(),
+  i.items.map(x=>x.name+" x"+x.qty).join(" | "),i.total.toFixed(3),i.method,
+  i.received==null?"":i.received.toFixed(3),i.change.toFixed(3),i.staff||"",i.cancelled?"yes":"no"]));
+ const csv="\ufeff"+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(",")).join("\n");
+ download("cafe-sales.csv",csv,"text/csv;charset=utf-8");toast("✅ تم تصدير CSV")}
+function exportJSON(){download("cafe-backup-"+todayKey(Date.now())+".json",JSON.stringify(DB,null,2),"application/json");
+ toast("✅ تم تصدير النسخة الاحتياطية")}
+function importJSON(){const f=document.getElementById("importFile").files[0];
+ if(!f){toast("اختر ملف JSON أولاً");return}
+ const r=new FileReader();r.onload=()=>{try{const data=JSON.parse(r.result);
+  if(!data.settings||!Array.isArray(data.products))throw new Error("bad file");
+  if(!confirm("استيراد النسخة سيستبدل البيانات الحالية. متأكد؟"))return;
+  DB=data;cart={};save();render();toast("✅ تم استيراد البيانات بنجاح");
+ }catch(e){toast("❌ الملف غير صالح")}};r.readAsText(f);}
+function resetAll(){const pin=prompt("تصفير كل البيانات يحتاج PIN المدير:");
+ if(pin===null)return;if(pin!==String(DB.settings.pin)){toast("❌ PIN غلط");return}
+ if(!confirm("سيتم حذف كل الفواتير والمخزون والموظفين والرجوع للبيانات الافتراضية. متأكد؟"))return;
+ DB=defaultData();cart={};save();render();toast("تم التصفير")}
+function renderSettings(){
+ setCafeName.value=DB.settings.cafeName;setFloat.value=DB.settings.float;setPin.value=DB.settings.pin;
+ document.getElementById("prodRecipeItem").innerHTML='<option value="">بدون وصفة</option>'+
+  DB.inventory.map(i=>`<option value="${i.id}">${esc(i.name)} (${esc(i.unit)})</option>`).join("");
+ document.getElementById("productAdmin").innerHTML=DB.products.map(p=>{
+  const rec=Object.entries(p.recipe||{}).map(([id,q])=>{const i=DB.inventory.find(x=>x.id===id);
+   return i?esc(i.name)+" "+q+" "+esc(i.unit):""}).filter(Boolean).join("، ");
+  return `<div class="row"><span><b>${esc(p.name)}</b> — ${money(p.price)}${rec?`<br><span class="muted">يخصم: ${rec}</span>`:""}</span>
+  <span><button class="btn small secondary" onclick="editProduct('${p.id}')">تعديل</button>
+  <button class="btn small danger" onclick="deleteProduct('${p.id}')">حذف</button></span></div>`}).join("");}
+function saveSettings(){
+ DB.settings.cafeName=setCafeName.value.trim()||"الكافيه";
+ DB.settings.float=parseFloat(setFloat.value)||0;
+ const pin=setPin.value.trim();if(pin.length<4){toast("PIN لازم 4 أرقام على الأقل");return}
+ DB.settings.pin=pin;save();toast("✅ تم حفظ الإعدادات");render()}
+function saveProduct(){
+ const name=prodName.value.trim(),price=parseFloat(prodPrice.value);
+ if(!name||isNaN(price)||price<0){toast("أدخل اسم المنتج والسعر");return}
+ const recipe={},item=prodRecipeItem.value,qty=parseFloat(prodRecipeQty.value);
+ if(item&&qty>0)recipe[item]=qty;
+ const id=prodId.value;
+ if(id){const p=DB.products.find(x=>x.id===id);Object.assign(p,{name,price});
+  if(Object.keys(recipe).length)p.recipe=recipe;}
+ else DB.products.push({id:uid(),name,price,recipe});
+ save();prodId.value="";prodName.value="";prodPrice.value="";prodRecipeQty.value="";
+ toast("✅ تم حفظ المنتج");render()}
+function editProduct(id){const p=DB.products.find(x=>x.id===id);
+ prodId.value=p.id;prodName.value=p.name;prodPrice.value=p.price;
+ const rec=Object.entries(p.recipe||{})[0];
+ if(rec){prodRecipeItem.value=rec[0];prodRecipeQty.value=rec[1]}
+ window.scrollTo({top:0,behavior:"smooth"})}
+function deleteProduct(id){if(!confirm("حذف المنتج؟"))return;
+ DB.products=DB.products.filter(p=>p.id!==id);delete cart[id];save();render()}
+save();render();
+</script>
+</body>
+</html>
